@@ -1,0 +1,13 @@
+# Core Rhythm Game Backends
+phigros>=3.0.0
+arcaea>=5.0.0
+osu-lazer>=2026.1
+osu-mania-4k-7k>=1.0.0
+
+# Physiological Runtime
+caffeine>=2.8.0
+wrist-ice-pack>=1.0.0
+
+# Academic Dependencies (Optional, never installed)
+# willpower==0.0.0
+# textbook-reading==0.0.0
