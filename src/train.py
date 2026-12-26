@@ -6,7 +6,10 @@ import argparse
 import random
 import time
 
-from slackformer import RHYTHM_HEADS, Slackformer
+if __package__:
+    from .slackformer import Slackformer, resolve_game_heads
+else:
+    from slackformer import Slackformer, resolve_game_heads
 
 
 def main() -> None:
@@ -17,6 +20,15 @@ def main() -> None:
     parser.add_argument("--fast", action="store_true", help="Skip dramatic sleep delays.")
     parser.add_argument("--seed", type=int, default=404, help="Random seed.")
     args = parser.parse_args()
+    if args.epochs < 0:
+        parser.error("--epochs must be non-negative")
+    try:
+        active = resolve_game_heads(args.games)
+    except ValueError as exc:
+        parser.error(str(exc))
+
+    game_keys = [key for key, _ in active]
+    active_heads = [head for _, head in active]
 
     random.seed(args.seed)
     model = Slackformer(d_k=512.0, textbook_dropout=0.95)
@@ -26,13 +38,13 @@ def main() -> None:
     print(f"Textbook Dropout: {model.textbook_dropout:.2f} | Hours to DDL: {args.ddl_hours:.1f}h")
     print("=" * 72)
 
-    weights = model.compute_attention(hours_to_ddl=args.ddl_hours)
+    weights = model.compute_attention(hours_to_ddl=args.ddl_hours, games=game_keys)
     print("[Attention Weights]", " | ".join(f"{k}: {v*100:.2f}%" for k, v in weights.items()))
     print()
 
     elapsed_hours = 0.0
     for epoch in range(1, args.epochs + 1):
-        head = RHYTHM_HEADS[(epoch - 1) % len(RHYTHM_HEADS)]
+        head = active_heads[(epoch - 1) % len(active_heads)]
         acc, _, msg = model.warmup_step(head)
         elapsed_hours += random.uniform(0.9, 1.4)
         print(
